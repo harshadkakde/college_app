@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — BIST Campus Connect</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Google Sans', system-ui, sans-serif;
+        background: #ffffff;
+        color: #141416;
+        padding: 24px;
+        text-align: center;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #101010;
+          color: #f5f5f5;
+        }
+        button {
+          background: #b7f34a !important;
+          color: #101010 !important;
+        }
+      }
+      .card {
+        max-width: 400px;
+        padding: 28px;
+        border-radius: 20px;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0 0 8px;
+      }
+      p {
+        font-size: 0.9rem;
+        opacity: 0.8;
+        margin: 0 0 20px;
+      }
+      button {
+        background: #c94c4c;
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 18px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>You are offline</h1>
+      <p>
+        BIST Campus Connect requires an internet connection to load live academic records securely.
+      </p>
+      <button onclick="window.location.reload()">Retry Connection</button>
+    </div>
+  </body>
+</html>

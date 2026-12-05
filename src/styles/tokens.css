@@ -1,0 +1,183 @@
+/* ==========================================================================
+   BIST CAMPUS CONNECT — DESIGN SYSTEM TOKENS
+   Light Mode: 75% White (#FFFFFF) / 25% Coastal Red (#C94C4C)
+   Dark Mode:  75% Black (#101010) / 25% Lime Green (#B7F34A)
+   Font:       Google Sans (identical across both themes)
+   ========================================================================== */
+
+:root {
+  --font-sans: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Backgrounds */
+  --bg-app: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f9f9fb;
+  --bg-subtle: #f4f4f6;
+  --bg-overlay: rgba(16, 16, 16, 0.45);
+
+  /* Primary & Secondary */
+  --color-primary: #c94c4c;
+  --color-primary-hover: #b43e3e;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: rgba(201, 76, 76, 0.1);
+  --color-primary-soft-hover: rgba(201, 76, 76, 0.16);
+  --color-secondary: #f4f4f6;
+  --color-secondary-hover: #e8e8ec;
+  --color-secondary-foreground: #18181b;
+
+  /* Text */
+  --text-primary: #141416;
+  --text-secondary: #4a4a52;
+  --text-muted: #71717a;
+  --text-inverse: #ffffff;
+
+  /* Borders */
+  --border-default: #e4e4e7;
+  --border-subtle: #f0f0f3;
+  --border-strong: #d4d4d8;
+  --border-focus: #c94c4c;
+
+  /* Cards */
+  --card-bg: #ffffff;
+  --card-border: #e4e4e7;
+  --card-shadow: 0 1px 3px rgba(16, 16, 16, 0.04), 0 4px 16px rgba(16, 16, 16, 0.03);
+  --card-hover-border: rgba(201, 76, 76, 0.35);
+
+  /* Buttons */
+  --btn-primary-bg: #c94c4c;
+  --btn-primary-hover: #b43e3e;
+  --btn-primary-text: #ffffff;
+  --btn-secondary-bg: #f4f4f6;
+  --btn-secondary-hover: #e4e4e7;
+  --btn-secondary-text: #141416;
+  --btn-ghost-hover: #f4f4f6;
+
+  /* Inputs */
+  --input-bg: #ffffff;
+  --input-border: #d4d4d8;
+  --input-focus-border: #c94c4c;
+  --input-focus-ring: rgba(201, 76, 76, 0.18);
+  --input-placeholder: #9ca3af;
+
+  /* Navigation */
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --nav-border: #e4e4e7;
+  --nav-item-hover: #f4f4f6;
+  --nav-item-active-bg: rgba(201, 76, 76, 0.1);
+  --nav-item-active-text: #c94c4c;
+
+  /* Charts */
+  --chart-1: #c94c4c;
+  --chart-2: #e07a5f;
+  --chart-3: #3d405b;
+  --chart-4: #81b29a;
+  --chart-5: #f2cc8f;
+  --chart-grid: #ececf0;
+  --chart-tooltip-bg: #141416;
+  --chart-tooltip-text: #ffffff;
+
+  /* Notifications & Semantic Status */
+  --status-success: #16a34a;
+  --status-success-soft: rgba(22, 163, 74, 0.1);
+  --status-warning: #d97706;
+  --status-warning-soft: rgba(217, 119, 6, 0.12);
+  --status-danger: #c94c4c;
+  --status-danger-soft: rgba(201, 76, 76, 0.12);
+  --status-info: #2563eb;
+  --status-info-soft: rgba(37, 99, 235, 0.1);
+
+  /* Hover & Focus States */
+  --state-hover: rgba(20, 20, 22, 0.04);
+  --state-active: rgba(20, 20, 22, 0.08);
+  --focus-ring: 0 0 0 3px rgba(201, 76, 76, 0.25);
+
+  /* Layout Dimensions */
+  --sidebar-width: 260px;
+  --topbar-height: 64px;
+  --mobile-nav-height: 68px;
+}
+
+.dark {
+  /* Backgrounds — 75% Black (#101010) */
+  --bg-app: #101010;
+  --bg-surface: #161616;
+  --bg-surface-elevated: #1c1c1c;
+  --bg-subtle: #202020;
+  --bg-overlay: rgba(0, 0, 0, 0.72);
+
+  /* Primary & Secondary — 25% Lime Green (#B7F34A) */
+  --color-primary: #b7f34a;
+  --color-primary-hover: #a4e333;
+  --color-primary-foreground: #101010;
+  --color-primary-soft: rgba(183, 243, 74, 0.12);
+  --color-primary-soft-hover: rgba(183, 243, 74, 0.2);
+  --color-secondary: #202020;
+  --color-secondary-hover: #2a2a2a;
+  --color-secondary-foreground: #f4f4f5;
+
+  /* Text */
+  --text-primary: #f5f5f5;
+  --text-secondary: #b4b4bc;
+  --text-muted: #7c7c85;
+  --text-inverse: #101010;
+
+  /* Borders */
+  --border-default: #262626;
+  --border-subtle: #1d1d1d;
+  --border-strong: #363636;
+  --border-focus: #b7f34a;
+
+  /* Cards */
+  --card-bg: #161616;
+  --card-border: #262626;
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --card-hover-border: rgba(183, 243, 74, 0.4);
+
+  /* Buttons */
+  --btn-primary-bg: #b7f34a;
+  --btn-primary-hover: #a4e333;
+  --btn-primary-text: #101010;
+  --btn-secondary-bg: #222222;
+  --btn-secondary-hover: #2c2c2c;
+  --btn-secondary-text: #f5f5f5;
+  --btn-ghost-hover: #222222;
+
+  /* Inputs */
+  --input-bg: #141414;
+  --input-border: #2e2e2e;
+  --input-focus-border: #b7f34a;
+  --input-focus-ring: rgba(183, 243, 74, 0.2);
+  --input-placeholder: #686870;
+
+  /* Navigation */
+  --nav-bg: rgba(16, 16, 16, 0.92);
+  --nav-border: #242424;
+  --nav-item-hover: #202020;
+  --nav-item-active-bg: rgba(183, 243, 74, 0.13);
+  --nav-item-active-text: #b7f34a;
+
+  /* Charts */
+  --chart-1: #b7f34a;
+  --chart-2: #6ee7b7;
+  --chart-3: #60a5fa;
+  --chart-4: #fbbf24;
+  --chart-5: #f87171;
+  --chart-grid: #242424;
+  --chart-tooltip-bg: #242424;
+  --chart-tooltip-text: #f5f5f5;
+
+  /* Notifications & Semantic Status */
+  --status-success: #4ade80;
+  --status-success-soft: rgba(74, 222, 128, 0.12);
+  --status-warning: #fbbf24;
+  --status-warning-soft: rgba(251, 191, 36, 0.12);
+  --status-danger: #f87171;
+  --status-danger-soft: rgba(248, 113, 113, 0.14);
+  --status-info: #60a5fa;
+  --status-info-soft: rgba(96, 165, 250, 0.12);
+
+  /* Hover & Focus States */
+  --state-hover: rgba(255, 255, 255, 0.05);
+  --state-active: rgba(255, 255, 255, 0.1);
+  --focus-ring: 0 0 0 3px rgba(183, 243, 74, 0.28);
+}
