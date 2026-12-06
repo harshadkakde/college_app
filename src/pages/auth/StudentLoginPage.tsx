@@ -141,10 +141,16 @@ export function StudentLoginPage() {
             </Link>
           </span>
           <Link
-            to="/student"
+            to="/app/login"
             className="text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2"
           >
-            Inspect Student Dashboard UI Shell
+            Unified App Login
+          </Link>
+          <Link
+            to="/demo"
+            className="text-[var(--color-primary)] font-medium hover:underline"
+          >
+            Try Demo Mode
           </Link>
         </div>
       </div>

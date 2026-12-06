@@ -24,11 +24,46 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { Skeleton } from '@/components/ui/Progress';
 import { useAuth } from '@/hooks/useAuth';
 import { DashboardShell, type ShellNavItem } from '@/layouts/DashboardShell';
+import { DemoLayout } from '@/layouts/DemoLayout';
+import { DEMO_FACULTY_PROFILE, DEMO_STUDENT_PROFILE } from '@/services/demoData';
 
-// Eagerly load Welcome & Login for instant first paint
-import { WelcomePage } from '@/pages/auth/WelcomePage';
+// Public Website & Campus App Login
+import { PublicWebsitePage } from '@/pages/public/PublicWebsitePage';
+import { ApplicationLoginPage } from '@/pages/app/ApplicationLoginPage';
 import { StudentLoginPage } from '@/pages/auth/StudentLoginPage';
 import { FacultyLoginPage } from '@/pages/auth/FacultyLoginPage';
+
+// Lazy-loaded Demo Pages
+const DemoRoleSelectPage = lazy(() =>
+  import('@/pages/demo/DemoRoleSelectPage').then((m) => ({ default: m.DemoRoleSelectPage }))
+);
+const DemoStudentDashboardPage = lazy(() =>
+  import('@/pages/demo/DemoStudentPages').then((m) => ({ default: m.DemoStudentDashboardPage }))
+);
+const DemoStudentAttendancePage = lazy(() =>
+  import('@/pages/demo/DemoStudentPages').then((m) => ({ default: m.DemoStudentAttendancePage }))
+);
+const DemoStudentMaterialsPage = lazy(() =>
+  import('@/pages/demo/DemoStudentPages').then((m) => ({ default: m.DemoStudentMaterialsPage }))
+);
+const DemoStudentNoticesPage = lazy(() =>
+  import('@/pages/demo/DemoStudentPages').then((m) => ({ default: m.DemoStudentNoticesPage }))
+);
+const DemoStudentAssignmentsPage = lazy(() =>
+  import('@/pages/demo/DemoStudentPages').then((m) => ({ default: m.DemoStudentAssignmentsPage }))
+);
+const DemoStudentFinancePage = lazy(() =>
+  import('@/pages/demo/DemoStudentPages').then((m) => ({ default: m.DemoStudentFinancePage }))
+);
+const DemoFacultyDashboardPage = lazy(() =>
+  import('@/pages/demo/DemoFacultyPages').then((m) => ({ default: m.DemoFacultyDashboardPage }))
+);
+const DemoFacultyAttendancePage = lazy(() =>
+  import('@/pages/demo/DemoFacultyPages').then((m) => ({ default: m.DemoFacultyAttendancePage }))
+);
+const DemoFacultyResourcesPage = lazy(() =>
+  import('@/pages/demo/DemoFacultyPages').then((m) => ({ default: m.DemoFacultyResourcesPage }))
+);
 
 // Lazy-loaded Auth Pages
 const StudentRegisterPage = lazy(() =>
@@ -205,6 +240,21 @@ const ADMIN_NAV: ShellNavItem[] = [
   { label: 'Administrators', path: '/admin/administrators', icon: <Shield className="h-4 w-4" />, mobilePrimary: true },
 ];
 
+const DEMO_STUDENT_NAV: ShellNavItem[] = [
+  { label: 'Dashboard', path: '/demo/student', icon: <LayoutDashboard className="h-4 w-4" />, mobilePrimary: true },
+  { label: 'Attendance', path: '/demo/student/attendance', icon: <CalendarCheck className="h-4 w-4" />, mobilePrimary: true },
+  { label: 'Notes', path: '/demo/student/materials', icon: <FileText className="h-4 w-4" />, mobilePrimary: true },
+  { label: 'Notices', path: '/demo/student/notices', icon: <Bell className="h-4 w-4" />, mobilePrimary: true },
+  { label: 'Assignments', path: '/demo/student/assignments', icon: <ClipboardList className="h-4 w-4" /> },
+  { label: 'Fees & Grants', path: '/demo/student/finance', icon: <CreditCard className="h-4 w-4" /> },
+];
+
+const DEMO_FACULTY_NAV: ShellNavItem[] = [
+  { label: 'Dashboard', path: '/demo/faculty', icon: <LayoutDashboard className="h-4 w-4" />, mobilePrimary: true },
+  { label: 'Attendance', path: '/demo/faculty/attendance', icon: <CalendarCheck className="h-4 w-4" />, mobilePrimary: true },
+  { label: 'Tools & Analytics', path: '/demo/faculty/resources', icon: <BarChart3 className="h-4 w-4" />, mobilePrimary: true },
+];
+
 export function AppRouter() {
   const { profile } = useAuth();
 
@@ -212,8 +262,14 @@ export function AppRouter() {
     <BrowserRouter>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Public & Auth Routes */}
-          <Route path="/" element={<WelcomePage />} />
+          {/* 1. Public Institutional Website (No dashboard sidebar) */}
+          <Route path="/" element={<PublicWebsitePage />} />
+
+          {/* 2. Campus Application Entry & Auth */}
+          <Route path="/app" element={<Navigate to="/app/login" replace />} />
+          <Route path="/app/login" element={<ApplicationLoginPage />} />
+          <Route path="/app/student/dashboard" element={<Navigate to="/student" replace />} />
+          <Route path="/app/faculty/dashboard" element={<Navigate to="/faculty" replace />} />
           <Route path="/login/student" element={<StudentLoginPage />} />
           <Route path="/login/faculty" element={<FacultyLoginPage />} />
           <Route path="/register/student" element={<StudentRegisterPage />} />
@@ -221,6 +277,43 @@ export function AppRouter() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+          {/* 3. Isolated Demo Mode (Synthetic sample data only, zero real DB access) */}
+          <Route path="/demo" element={<DemoRoleSelectPage />} />
+          <Route
+            path="/demo/student"
+            element={
+              <DemoLayout
+                roleLabel="Student Demo"
+                userName={DEMO_STUDENT_PROFILE.fullName}
+                userMeta={DEMO_STUDENT_PROFILE.enrollmentNumber}
+                navItems={DEMO_STUDENT_NAV}
+              />
+            }
+          >
+            <Route index element={<DemoStudentDashboardPage />} />
+            <Route path="attendance" element={<DemoStudentAttendancePage />} />
+            <Route path="materials" element={<DemoStudentMaterialsPage />} />
+            <Route path="notices" element={<DemoStudentNoticesPage />} />
+            <Route path="assignments" element={<DemoStudentAssignmentsPage />} />
+            <Route path="finance" element={<DemoStudentFinancePage />} />
+          </Route>
+
+          <Route
+            path="/demo/faculty"
+            element={
+              <DemoLayout
+                roleLabel="Faculty Demo"
+                userName={DEMO_FACULTY_PROFILE.fullName}
+                userMeta={DEMO_FACULTY_PROFILE.facultyId}
+                navItems={DEMO_FACULTY_NAV}
+              />
+            }
+          >
+            <Route index element={<DemoFacultyDashboardPage />} />
+            <Route path="attendance" element={<DemoFacultyAttendancePage />} />
+            <Route path="resources" element={<DemoFacultyResourcesPage />} />
+          </Route>
 
           {/* Student Portal (Protected: student role only) */}
           <Route
