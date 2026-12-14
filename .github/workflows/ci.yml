@@ -1,0 +1,68 @@
+name: BIST Campus Connect CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-campus-app:
+    name: Campus App — TypeScript, Tests, Build & Security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript check
+        run: npx tsc -b
+      - name: Lint (if configured)
+        run: npm run lint --if-present
+      - name: Unit & security tests
+        run: npm test
+      - name: Production build check
+        run: npm run build
+      - name: Secret exposure check
+        run: |
+          if grep -rnE "service_role|SUPABASE_SERVICE_ROLE_KEY|sk_live|VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID|VERCEL_ADMIN_PROJECT_ID" src/; then
+            echo "ERROR: Forbidden secret pattern found in src/"
+            exit 1
+          fi
+      - name: Dependency audit (high/critical)
+        run: npm audit --audit-level=high
+
+  validate-admin-portal:
+    name: Super Admin Portal — TypeScript, Tests, Build & Security
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin-portal/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript check
+        run: npx tsc -b
+      - name: Lint (if configured)
+        run: npm run lint --if-present
+      - name: Unit & security tests
+        run: npm test
+      - name: Production build check
+        run: npm run build
+      - name: Secret exposure check
+        run: |
+          if grep -rnE "service_role|SUPABASE_SERVICE_ROLE_KEY|sk_live|VERCEL_TOKEN|VERCEL_ORG_ID|VERCEL_PROJECT_ID|VERCEL_ADMIN_PROJECT_ID" src/; then
+            echo "ERROR: Forbidden secret pattern found in admin-portal/src/"
+            exit 1
+          fi
+      - name: Dependency audit (high/critical)
+        run: npm audit --audit-level=high

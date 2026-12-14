@@ -1,0 +1,112 @@
+name: BIST Manual Production Release
+
+# MANUAL ONLY — Never triggers automatically on push
+on:
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "Validated Git commit SHA on main (7-40 hex chars)"
+        required: true
+        type: string
+      target_app:
+        description: "Target application (campus-app | admin-portal | both)"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - campus-app
+          - admin-portal
+      release_notes:
+        description: "Approved release notes"
+        required: true
+        type: string
+
+jobs:
+  manual-production-deploy:
+    name: Protected Production Release
+    runs-on: ubuntu-latest
+    # Enforces GitHub Protected Environment required reviewers
+    environment: production
+    steps:
+      - name: Validate manual release inputs
+        env:
+          INPUT_COMMIT_SHA: ${{ inputs.commit_sha }}
+          INPUT_TARGET_APP: ${{ inputs.target_app }}
+          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          if ! printf '%s' "$INPUT_COMMIT_SHA" | grep -Eq '^[0-9a-fA-F]{7,40}$'; then
+            echo "ERROR: commit_sha must be 7-40 hexadecimal characters."
+            exit 1
+          fi
+          case "$INPUT_TARGET_APP" in
+            both|campus-app|admin-portal) ;;
+            *)
+              echo "ERROR: Invalid target_app: $INPUT_TARGET_APP"
+              exit 1
+              ;;
+          esac
+          if [ "${#INPUT_RELEASE_NOTES}" -lt 10 ]; then
+            echo "ERROR: release_notes must be at least 10 characters."
+            exit 1
+          fi
+
+      - name: Checkout validated commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit_sha }}
+          fetch-depth: 0
+
+      - name: Verify commit belongs to main & display diffs
+        env:
+          INPUT_COMMIT_SHA: ${{ inputs.commit_sha }}
+        run: |
+          git fetch origin main --depth=50 || git fetch origin main
+          if ! git merge-base --is-ancestor "$INPUT_COMMIT_SHA" origin/main; then
+            echo "ERROR: Commit $INPUT_COMMIT_SHA is not an ancestor of origin/main."
+            exit 1
+          fi
+          echo "=== Verified Commit on main ==="
+          git log -1 --oneline
+          echo "=== Changed Files ==="
+          git diff --name-only HEAD~1 HEAD || true
+          echo "=== Migration Changes (NOT auto-executed) ==="
+          git diff --name-only HEAD~1 HEAD -- supabase/migrations/ || true
+
+      - name: Setup Node & Vercel CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g vercel
+
+      - name: Deploy Campus App to Vercel Production
+        if: inputs.target_app == 'both' || inputs.target_app == 'campus-app'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy Super Admin Portal to Vercel Production
+        if: inputs.target_app == 'both' || inputs.target_app == 'admin-portal'
+        working-directory: admin-portal
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_ADMIN_PROJECT_ID }}
+        run: |
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      - name: Post-deployment health checks
+        env:
+          APP_URL: ${{ secrets.PRODUCTION_APP_URL }}
+          ADMIN_URL: ${{ secrets.PRODUCTION_ADMIN_URL }}
+        run: |
+          if [ -n "$APP_URL" ]; then curl -fsS "$APP_URL/manifest.webmanifest" > /dev/null; fi
+          if [ -n "$ADMIN_URL" ]; then curl -fsS "$ADMIN_URL/login" > /dev/null; fi
+          echo "Post-deployment health checks passed."

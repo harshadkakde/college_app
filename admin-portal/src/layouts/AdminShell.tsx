@@ -16,6 +16,7 @@ import {
   Shield,
   Users,
   UserCheck,
+  Workflow,
   X,
 } from 'lucide-react';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
@@ -31,6 +32,7 @@ interface NavEntry {
 
 const ADMIN_NAV: NavEntry[] = [
   { label: 'Master Dashboard', path: '/dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+  { label: 'Automation Center', path: '/automation', icon: <Workflow className="h-4 w-4" /> },
   { label: 'Registration Approvals', path: '/approvals', icon: <CheckSquare className="h-4 w-4" />, perm: 'academic_admin' },
   { label: 'Student Management', path: '/students', icon: <Users className="h-4 w-4" />, perm: 'academic_admin' },
   { label: 'Faculty Management', path: '/faculty', icon: <UserCheck className="h-4 w-4" />, perm: 'academic_admin' },

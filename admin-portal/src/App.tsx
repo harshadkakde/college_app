@@ -45,6 +45,9 @@ const AdminRolesPage = lazy(() =>
 const GlobalSettingsPage = lazy(() =>
   import('@/pages/GlobalSettingsPage').then((m) => ({ default: m.GlobalSettingsPage }))
 );
+const AutomationCenterPage = lazy(() =>
+  import('@/pages/automation/AutomationCenterPage').then((m) => ({ default: m.AutomationCenterPage }))
+);
 
 export function App() {
   return (
@@ -68,6 +71,7 @@ export function App() {
               >
                 <Route index element={<Navigate to="/dashboard" replace />} />
                 <Route path="dashboard" element={<MasterDashboardPage />} />
+                <Route path="automation" element={<AutomationCenterPage />} />
                 <Route path="approvals" element={<AdminGuard requiredPermission="academic_admin"><ApprovalsPage /></AdminGuard>} />
                 <Route path="students" element={<AdminGuard requiredPermission="academic_admin"><StudentsPage /></AdminGuard>} />
                 <Route path="faculty" element={<AdminGuard requiredPermission="academic_admin"><FacultyPage /></AdminGuard>} />
