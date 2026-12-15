@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowUpRight,
   Bell,
   BookOpen,
   CalendarCheck,
   FileUp,
   Users,
 } from 'lucide-react';
-import { PageHeader } from '@/components/common/PageHeader';
-import { StatCard } from '@/components/common/StatCard';
-import { PageTransition, StaggerGrid, StaggerItem } from '@/components/motion/MotionPrimitives';
+import { ClassOverview } from '@/components/faculty/ClassOverview';
+import { FacultyQuickActions } from '@/components/faculty/FacultyQuickActions';
+import { FacultyStatCard } from '@/components/faculty/FacultyStatCard';
+import { PageTransition } from '@/components/motion/MotionPrimitives';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Progress';
 import {
   facultyService,
@@ -59,14 +59,14 @@ export function FacultyDashboardPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-14 w-64" />
+        <Skeleton className="h-24 w-full rounded-xl" />
         <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
         </div>
-        <Skeleton className="h-64" />
+        <Skeleton className="h-72 rounded-xl" />
       </div>
     );
   }
@@ -79,178 +79,180 @@ export function FacultyDashboardPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <PageHeader
-        title={profile ? `Welcome, ${profile.fullName}` : 'Faculty Workspace'}
-        subtitle={
-          profile
-            ? `${profile.facultyId} • ${profile.designation} • ${profile.departmentName}`
-            : 'Assigned subjects and academic operations'
-        }
-        action={
-          <Link to="/faculty/attendance">
-            <Button size="sm">
-              <CalendarCheck className="h-4 w-4" />
-              Mark Attendance
-            </Button>
+      {/* Compact Workspace Header */}
+      <section className="flex flex-col gap-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-elevated)] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              {profile ? profile.fullName : 'Faculty Workspace'}
+            </h1>
+            {profile?.designation && (
+              <Badge variant="primary">{profile.designation}</Badge>
+            )}
+          </div>
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+            {profile
+              ? `${profile.facultyId} · ${profile.departmentName}`
+              : 'Assigned subjects, attendance operations, and academic resources'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/faculty/analytics"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)]"
+          >
+            Attendance Analytics <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
-        }
-      />
+        </div>
+      </section>
 
-      <StaggerGrid className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <StaggerItem>
-          <StatCard
-            label="Assigned Subjects"
-            value={uniqueSubjects.length}
-            hint={uniqueBranches.join(', ') || 'No branches'}
-            icon={<BookOpen className="h-5 w-5" />}
-          />
-        </StaggerItem>
-        <StaggerItem>
-          <StatCard
-            label="Assigned Students"
-            value={studentCount}
-            hint={uniqueSemesters.join(', ') || 'No semesters'}
-            icon={<Users className="h-5 w-5" />}
-          />
-        </StaggerItem>
-        <StaggerItem>
-          <StatCard
-            label="Recent Sessions"
-            value={sessions.length}
-            hint="Attendance logged"
-            icon={<CalendarCheck className="h-5 w-5" />}
-          />
-        </StaggerItem>
-        <StaggerItem>
-          <StatCard
-            label="Uploaded Materials"
-            value={materials.length}
-            hint="Notes & resources"
-            icon={<FileUp className="h-5 w-5" />}
-          />
-        </StaggerItem>
-      </StaggerGrid>
+      {/* Quick Operations Strip */}
+      <FacultyQuickActions />
 
+      {/* Analytical KPI Strip */}
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+        <FacultyStatCard
+          label="Assigned Subjects"
+          value={uniqueSubjects.length}
+          hint={uniqueBranches.join(', ') || 'No branches'}
+          icon={<BookOpen className="h-4 w-4" />}
+        />
+        <FacultyStatCard
+          label="Assigned Students"
+          value={studentCount}
+          hint={uniqueSemesters.join(', ') || 'No semesters'}
+          icon={<Users className="h-4 w-4" />}
+        />
+        <FacultyStatCard
+          label="Sessions Logged"
+          value={sessions.length}
+          hint="Recent attendance entries"
+          icon={<CalendarCheck className="h-4 w-4" />}
+        />
+        <FacultyStatCard
+          label="Uploaded Materials"
+          value={materials.length}
+          hint="Notes & study resources"
+          icon={<FileUp className="h-4 w-4" />}
+        />
+      </div>
+
+      {/* Assigned Classes Table */}
+      <ClassOverview allocations={allocations} />
+
+      {/* Recent Sessions, Uploads & Notices */}
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Today's / Assigned Classes */}
-        <Card className="lg:col-span-6">
-          <CardHeader>
-            <CardTitle>Assigned Classes & Subjects</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {allocations.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">
-                No subject allocations assigned to your Faculty ID yet.
+        {/* Recent Attendance Sessions */}
+        <section className="lg:col-span-5 rounded-xl border border-[var(--border-default)] bg-[var(--card-bg)] shadow-xs overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+              Recent Attendance
+            </h2>
+            <Link
+              to="/faculty/attendance"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
+            >
+              Manage <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="divide-y divide-[var(--border-subtle)]">
+            {sessions.length === 0 ? (
+              <p className="p-5 text-sm text-[var(--text-muted)]">
+                No attendance sessions recorded yet.
               </p>
             ) : (
-              allocations.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3.5"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="primary">{a.subjectCode}</Badge>
-                      <Badge variant="neutral">
-                        {a.branchCode} • Sem {a.semesterNumber} ({a.section})
-                      </Badge>
-                    </div>
-                    <p className="mt-1.5 text-sm font-semibold">{a.subjectName}</p>
-                  </div>
-                  <span className="text-xs text-[var(--text-muted)]">{a.academicSessionLabel}</span>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Recent Attendance */}
-        <Card className="lg:col-span-6">
-          <CardHeader>
-            <CardTitle>Recent Attendance Sessions</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {sessions.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">No attendance sessions recorded yet.</p>
-            ) : (
               sessions.slice(0, 4).map((s) => (
-                <div
-                  key={s.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3.5"
-                >
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {s.subjectCode} • Sec {s.section}
+                <div key={s.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                      {s.subjectCode} · Sec {s.section}
                     </p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      {s.sessionDate} • {s.sessionSlot}
+                      {s.sessionDate} · {s.sessionSlot}
                     </p>
                   </div>
                   <Badge variant="success">
-                    {s.presentCount} P / {s.absentCount} A
+                    {s.presentCount}P / {s.absentCount}A
                   </Badge>
                 </div>
               ))
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
         {/* Recent Uploads */}
-        <Card className="lg:col-span-6">
-          <CardHeader>
-            <CardTitle>Recent Uploads</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
+        <section className="lg:col-span-4 rounded-xl border border-[var(--border-default)] bg-[var(--card-bg)] shadow-xs overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+              Recent Uploads
+            </h2>
+            <Link
+              to="/faculty/notes"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
+            >
+              Upload <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="divide-y divide-[var(--border-subtle)]">
             {materials.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">No study materials uploaded yet.</p>
+              <p className="p-5 text-sm text-[var(--text-muted)]">
+                No study materials uploaded yet.
+              </p>
             ) : (
               materials.slice(0, 4).map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3"
-                >
+                <div key={m.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{m.title}</p>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {m.subjectCode} • {m.unitLabel}
+                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                      {m.title}
+                    </p>
+                    <p className="truncate text-xs text-[var(--text-muted)]">
+                      {m.subjectCode} · {m.unitLabel}
                     </p>
                   </div>
                   <Badge variant="neutral">{m.materialType}</Badge>
                 </div>
               ))
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
         {/* Latest Notices */}
-        <Card className="lg:col-span-6">
-          <CardHeader>
-            <div className="flex items-center gap-2">
+        <section className="lg:col-span-3 rounded-xl border border-[var(--border-default)] bg-[var(--card-bg)] shadow-xs overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
+            <div className="flex items-center gap-1.5">
               <Bell className="h-4 w-4 text-[var(--color-primary)]" />
-              <CardTitle>Latest Notices</CardTitle>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                Notices
+              </h2>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
+            <Link
+              to="/faculty/notices"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
+            >
+              All <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="divide-y divide-[var(--border-subtle)]">
             {notices.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">No notices published yet.</p>
+              <p className="p-5 text-sm text-[var(--text-muted)]">No notices published yet.</p>
             ) : (
               notices.slice(0, 4).map((n) => (
-                <div
-                  key={n.id}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 space-y-1"
-                >
-                  <div className="flex items-center justify-between">
+                <div key={n.id} className="px-5 py-3.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
                     <Badge variant="primary">{n.category}</Badge>
                     <span className="text-[11px] text-[var(--text-muted)]">
                       {new Date(n.publishedAt).toLocaleDateString('en-IN')}
                     </span>
                   </div>
-                  <p className="text-sm font-semibold">{n.title}</p>
+                  <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {n.title}
+                  </p>
                 </div>
               ))
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
     </PageTransition>
   );

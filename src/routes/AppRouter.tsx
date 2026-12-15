@@ -24,6 +24,8 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { Skeleton } from '@/components/ui/Progress';
 import { useAuth } from '@/hooks/useAuth';
 import { DashboardShell, type ShellNavItem } from '@/layouts/DashboardShell';
+import { FacultyLayout } from '@/layouts/FacultyLayout';
+import { StudentLayout } from '@/layouts/StudentLayout';
 import { DemoLayout } from '@/layouts/DemoLayout';
 import { DEMO_FACULTY_PROFILE, DEMO_STUDENT_PROFILE } from '@/services/demoData';
 
@@ -320,8 +322,7 @@ export function AppRouter() {
             path="/student"
             element={
               <ProtectedRoute allowedRoles={['student']}>
-                <DashboardShell
-                  roleLabel="Student"
+                <StudentLayout
                   userName={profile?.fullName || 'Student'}
                   userMeta={profile?.enrollmentNumber || profile?.email || ''}
                   navItems={STUDENT_NAV}
@@ -350,8 +351,7 @@ export function AppRouter() {
             path="/faculty"
             element={
               <ProtectedRoute allowedRoles={['faculty']}>
-                <DashboardShell
-                  roleLabel="Faculty"
+                <FacultyLayout
                   userName={profile?.fullName || 'Faculty'}
                   userMeta={profile?.facultyId || profile?.email || ''}
                   navItems={FACULTY_NAV}

@@ -1,25 +1,21 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import {
+  ArrowUpRight,
   BookOpen,
   Building2,
   CalendarCheck,
+  CheckSquare,
   Clock,
   FileText,
   GraduationCap,
   Megaphone,
   UserCheck,
   Users,
+  Workflow,
 } from 'lucide-react';
+import { AdminAnalytics } from '@/components/admin/AdminAnalytics';
 import { Badge, Card } from '@/components/ui/Primitives';
 import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
 
@@ -164,27 +160,53 @@ export function MasterDashboardPage() {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Master Control Dashboard</h1>
-        <p className="text-sm text-[#71717a]">
-          Live institutional metrics synchronized directly from PostgreSQL
-        </p>
+      <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            Master Control Dashboard
+          </h1>
+          <p className="text-sm text-[var(--text-muted)]">
+            Live institutional metrics synchronized directly from PostgreSQL
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/automation"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#c94c4c] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#b43e3e]"
+          >
+            <Workflow className="h-3.5 w-3.5" />
+            Automation Center
+          </Link>
+          <Link
+            to="/approvals"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[#c94c4c]"
+          >
+            <CheckSquare className="h-3.5 w-3.5" />
+            Approvals ({metrics.pendingAdminApprovals})
+          </Link>
+          <Link
+            to="/audit-logs"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[#c94c4c]"
+          >
+            Audit Logs <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
 
       {/* 12 Live KPI Cards */}
       <div className="grid gap-3.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
         {kpis.map((k) => (
-          <Card key={k.label} interactive className="p-4">
+          <Card key={k.label} interactive className="p-4 bg-[var(--bg-surface)] border-[var(--border-default)]">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#71717a]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   {k.label}
                 </p>
-                <p className="mt-1.5 text-2xl font-bold text-[#141416]">
+                <p className="mt-1.5 text-2xl font-bold text-[var(--text-primary)]">
                   {loading ? '—' : k.value}
                 </p>
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[rgba(201,76,76,0.1)] text-[#c94c4c]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
                 {k.icon}
               </div>
             </div>
@@ -193,45 +215,7 @@ export function MasterDashboardPage() {
       </div>
 
       {/* Recharts Analytics */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-5 space-y-4">
-          <h3 className="text-sm font-bold">Branch-Wise Student Distribution</h3>
-          <div className="h-64">
-            {branchChart.length === 0 ? (
-              <p className="text-xs text-[#71717a]">No branch distribution data in database yet.</p>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={branchChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ececf0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Bar dataKey="students" fill="#c94c4c" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </Card>
-
-        <Card className="p-5 space-y-4">
-          <h3 className="text-sm font-bold">Semester-Wise Student Distribution</h3>
-          <div className="h-64">
-            {semesterChart.length === 0 ? (
-              <p className="text-xs text-[#71717a]">No semester distribution data in database yet.</p>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={semesterChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ececf0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Bar dataKey="students" fill="#141416" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </Card>
-      </div>
+      <AdminAnalytics branchChart={branchChart} semesterChart={semesterChart} />
 
       {/* Recent Administrative Activities */}
       <Card className="p-5 space-y-3">

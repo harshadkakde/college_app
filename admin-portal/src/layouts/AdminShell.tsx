@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Award,
@@ -7,11 +7,12 @@ import {
   BookOpen,
   CalendarCheck,
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   LayoutDashboard,
   LogOut,
   Megaphone,
-  Menu,
   Settings,
   Shield,
   Users,
@@ -19,8 +20,9 @@ import {
   Workflow,
   X,
 } from 'lucide-react';
-import { useAdminAuth } from '@/hooks/useAdminAuth';
+import { AdminTopBar } from '@/components/admin/AdminTopBar';
 import { Badge, cn } from '@/components/ui/Primitives';
+import { useAdminAuth } from '@/hooks/useAdminAuth';
 
 interface NavEntry {
   label: string;
@@ -50,6 +52,8 @@ const ADMIN_NAV: NavEntry[] = [
 export function AdminShell() {
   const { admin, hasPermission, signOut } = useAdminAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const location = useLocation();
 
   const visibleNav = ADMIN_NAV.filter((item) => {
     if (item.superOnly) return admin?.isSuperAdmin;
@@ -57,65 +61,108 @@ export function AdminShell() {
     return true;
   });
 
-  const SidebarContent = () => (
-    <div className="flex h-full flex-col bg-white border-r border-[var(--border-default)]">
-      <div className="flex h-16 items-center gap-2.5 px-5 border-b border-[var(--border-subtle)]">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#c94c4c] text-white">
-          <Shield className="h-4 w-4" />
-        </div>
-        <div className="leading-tight">
-          <p className="text-xs font-bold tracking-tight">BIST ADMINISTRATION</p>
-          <p className="text-[11px] text-[#71717a]">Super Admin Control</p>
-        </div>
-      </div>
+  const activeNav = ADMIN_NAV.find((item) => location.pathname.startsWith(item.path));
 
-      <div className="px-4 py-3 border-b border-[var(--border-subtle)]">
-        <div className="rounded-xl bg-[#f7f7f8] border border-[var(--border-default)] p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs font-bold">{admin?.fullName}</span>
-            <Badge variant="primary">{admin?.isSuperAdmin ? 'SUPER ADMIN' : admin?.adminCode}</Badge>
-          </div>
-          <p className="mt-0.5 truncate text-[11px] text-[#71717a]">{admin?.email}</p>
-        </div>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-        {visibleNav.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            onClick={() => setDrawerOpen(false)}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-medium transition-colors',
-                isActive
-                  ? 'bg-[rgba(201,76,76,0.1)] text-[#c94c4c] font-semibold'
-                  : 'text-[#4a4a52] hover:bg-[#f7f7f8] hover:text-[#141416]'
-              )
-            }
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="border-t border-[var(--border-subtle)] p-3">
-        <button
-          type="button"
-          onClick={signOut}
-          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-medium text-[#4a4a52] hover:bg-red-50 hover:text-[#c94c4c] cursor-pointer"
+  const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => {
+    const isCompact = !mobile && collapsed;
+    return (
+      <div className="flex h-full flex-col bg-[var(--bg-surface)] text-[var(--text-primary)] border-r border-[var(--border-default)]">
+        <div
+          className={cn(
+            'flex h-16 items-center border-b border-[var(--border-default)] px-4',
+            isCompact ? 'justify-center' : 'justify-between gap-2'
+          )}
         >
-          <LogOut className="h-4 w-4" />
-          <span>Sign Out</span>
-        </button>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-9 w-9 shrink-0 rounded-xl bg-[#c94c4c] text-white flex items-center justify-center shadow-sm">
+              <Shield className="h-5 w-5" />
+            </div>
+            {!isCompact && (
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold tracking-tight">BIST ADMIN</p>
+                <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+                  Enterprise Portal
+                </p>
+              </div>
+            )}
+          </div>
+
+          {!mobile && (
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="rounded-lg border border-[var(--border-subtle)] p-1 text-[var(--text-muted)] hover:border-[var(--border-default)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              {isCompact ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+            </button>
+          )}
+        </div>
+
+        {!isCompact && (
+          <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold truncate">{admin?.fullName}</span>
+              <Badge variant={admin?.isSuperAdmin ? 'primary' : 'neutral'}>
+                {admin?.isSuperAdmin ? 'Super Admin' : 'Admin'}
+              </Badge>
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5 font-mono">
+              {admin?.adminCode} · {admin?.email}
+            </p>
+          </div>
+        )}
+
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5">
+          {visibleNav.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              onClick={() => setDrawerOpen(false)}
+              title={isCompact ? item.label : undefined}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center rounded-xl text-[13px] font-medium transition-colors',
+                  isCompact ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2',
+                  isActive
+                    ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                )
+              }
+            >
+              <span className="shrink-0">{item.icon}</span>
+              {!isCompact && <span className="truncate">{item.label}</span>}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="p-2.5 border-t border-[var(--border-default)]">
+          <button
+            type="button"
+            onClick={() => signOut()}
+            title="Sign Out"
+            className={cn(
+              'flex w-full items-center rounded-xl text-[13px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--color-primary)] cursor-pointer transition-colors',
+              isCompact ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2'
+            )}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!isCompact && <span>Sign Out</span>}
+          </button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
-    <div className="min-h-dvh bg-[#f7f7f8] text-[#141416] flex">
-      <aside className="hidden lg:block lg:w-64 lg:fixed lg:inset-y-0 z-30">
+    <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)] flex">
+      <aside
+        aria-label="Enterprise admin sidebar"
+        className={cn(
+          'hidden lg:block lg:fixed lg:inset-y-0 lg:left-0 z-30 transition-[width] duration-200',
+          collapsed ? 'lg:w-[74px]' : 'lg:w-64'
+        )}
+      >
         <SidebarContent />
       </aside>
 
@@ -139,32 +186,27 @@ export function AdminShell() {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="absolute top-4 right-4 z-20 p-1.5 rounded-lg bg-zinc-100 cursor-pointer"
+                aria-label="Close admin navigation"
+                className="absolute top-4 right-4 z-20 p-1.5 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
-              <SidebarContent />
+              <SidebarContent mobile />
             </motion.aside>
           </div>
         )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--border-default)] bg-white/90 backdrop-blur-md px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-default)] cursor-pointer"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-            <span className="text-sm font-semibold text-[#141416]">
-              Bansal Institute of Science and Technology, Bhopal
-            </span>
-          </div>
-          <Badge variant="neutral">Live Supabase Connected</Badge>
-        </header>
+      <div
+        className={cn(
+          'flex-1 flex flex-col min-w-0 transition-[padding] duration-200',
+          collapsed ? 'lg:pl-[74px]' : 'lg:pl-64'
+        )}
+      >
+        <AdminTopBar
+          pageTitle={activeNav?.label || 'Administration'}
+          onOpenDrawer={() => setDrawerOpen(true)}
+        />
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
           <Outlet />

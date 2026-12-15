@@ -2,29 +2,33 @@
 
 :root {
   --font-sans: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --bg-app: #f7f7f8;
+  --bg-app: #ffffff;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f1f4;
-  --color-primary: #c94c4c;
-  --color-primary-hover: #b43e3e;
-  --color-primary-soft: rgba(201, 76, 76, 0.1);
+  --bg-elevated: #f8f9fb;
   --text-primary: #141416;
-  --text-secondary: #4a4a52;
   --text-muted: #71717a;
   --border-default: #e4e4e7;
-  --border-subtle: #efeff2;
+  --border-subtle: #f0f0f3;
+  --color-primary: #c94c4c;
+  --color-primary-soft: rgba(201, 76, 76, 0.1);
 }
 
-@layer base {
-  *, *::before, *::after {
-    border-color: var(--border-default);
-  }
-  html, body {
-    margin: 0;
-    min-height: 100dvh;
-    font-family: var(--font-sans);
-    background-color: var(--bg-app);
-    color: var(--text-primary);
-    -webkit-font-smoothing: antialiased;
-  }
+.dark {
+  --bg-app: #101010;
+  --bg-surface: #161618;
+  --bg-elevated: #1e1e22;
+  --text-primary: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --border-default: #27272a;
+  --border-subtle: #202024;
+  --color-primary: #b7f34a;
+  --color-primary-soft: rgba(183, 243, 74, 0.12);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
 }
