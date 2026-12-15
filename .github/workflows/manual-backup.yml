@@ -1,0 +1,203 @@
+name: BIST Manual Supabase Backup
+
+# MANUAL ONLY — Never triggers automatically on push or pull_request
+on:
+  workflow_dispatch:
+    inputs:
+      backup_reason:
+        description: "Reason for backup (e.g. pre-pilot-snapshot, pre-migration)"
+        required: true
+        default: "manual-snapshot"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  manual-supabase-backup:
+    name: Encrypted Public DB & Storage Backup
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+
+    steps:
+      - name: Validate required secrets (without printing values)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_BACKUP_DB_URL }}
+          S3_KEY: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
+          S3_SECRET: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
+          ENC_PASS: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DB_URL" ] || [ -z "$S3_KEY" ] || [ -z "$S3_SECRET" ] || [ -z "$ENC_PASS" ]; then
+            echo "ERROR: Missing one or more required backup secrets."
+            exit 1
+          fi
+          if [ "${#ENC_PASS}" -lt 16 ]; then
+            echo "ERROR: BACKUP_ENCRYPTION_PASSPHRASE must be at least 16 characters."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 17 client tools & AWS CLI
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl ca-certificates gnupg lsb-release python3
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/postgresql-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/postgresql-keyring.gpg] http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 awscli
+          pg_dump --version
+          pg_restore --version
+          gpg --version | head -n 1
+
+      - name: Create & verify custom-format public schema & data backup
+        id: db_backup
+        env:
+          DB_URL: ${{ secrets.SUPABASE_BACKUP_DB_URL }}
+        run: |
+          set -euo pipefail
+          TS="$(date -u +%Y%m%d-%H%M%S)"
+          mkdir -p "$RUNNER_TEMP/bist-backup/storage"
+          DUMP_FILE="$RUNNER_TEMP/bist-backup/bist-public-$TS.dump"
+
+          # Parse DB_URL into PG* environment variables so credentials never appear in pg_dump argv
+          eval "$(python3 - <<'PY'
+          import os, shlex, urllib.parse
+          u = urllib.parse.urlparse(os.environ['DB_URL'])
+          print(f"export PGHOST={shlex.quote(u.hostname or '')}")
+          print(f"export PGPORT={shlex.quote(str(u.port or 5432))}")
+          print(f"export PGUSER={shlex.quote(urllib.parse.unquote(u.username or ''))}")
+          print(f"export PGPASSWORD={shlex.quote(urllib.parse.unquote(u.password or ''))}")
+          print(f"export PGDATABASE={shlex.quote((u.path or '/postgres').lstrip('/') or 'postgres')}")
+          PY
+          )"
+
+          pg_dump \
+            --format=custom \
+            --no-owner \
+            --no-acl \
+            --schema=public \
+            --file="$DUMP_FILE"
+
+          unset PGPASSWORD
+
+          TOC_FILE="$RUNNER_TEMP/bist-backup/toc-$TS.txt"
+          pg_restore --list "$DUMP_FILE" > "$TOC_FILE"
+
+          TABLE_COUNT=$(grep -Ec " TABLE public " "$TOC_FILE" || true)
+          FUNC_COUNT=$(grep -Ec " FUNCTION public " "$TOC_FILE" || true)
+          POLICY_COUNT=$(grep -Ec " POLICY " "$TOC_FILE" || true)
+          TRIGGER_COUNT=$(grep -Ec " TRIGGER " "$TOC_FILE" || true)
+
+          if [ "$TABLE_COUNT" -lt 1 ]; then
+            echo "ERROR: Verified archive contains 0 public tables."
+            exit 1
+          fi
+
+          DUMP_BYTES=$(stat -c%s "$DUMP_FILE")
+          echo "ts=$TS" >> "$GITHUB_OUTPUT"
+          echo "table_count=$TABLE_COUNT" >> "$GITHUB_OUTPUT"
+          echo "func_count=$FUNC_COUNT" >> "$GITHUB_OUTPUT"
+          echo "policy_count=$POLICY_COUNT" >> "$GITHUB_OUTPUT"
+          echo "trigger_count=$TRIGGER_COUNT" >> "$GITHUB_OUTPUT"
+          echo "dump_bytes=$DUMP_BYTES" >> "$GITHUB_OUTPUT"
+
+      - name: Sync & verify all 6 Supabase Storage buckets individually
+        id: storage_backup
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ap-southeast-2
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: |
+          set -euo pipefail
+          ENDPOINT="https://rxnipmbnulnteinunxxq.supabase.co/storage/v1/s3"
+          BUCKETS="notes syllabus notices assignments receipts profile-photos"
+          TOTAL_FILES=0
+          BUCKET_JSON="{"
+
+          for bucket in $BUCKETS; do
+            # Verify bucket accessibility before syncing
+            aws s3 ls "s3://$bucket" --endpoint-url "$ENDPOINT" > /dev/null
+            DEST="$RUNNER_TEMP/bist-backup/storage/$bucket"
+            mkdir -p "$DEST"
+            aws s3 sync "s3://$bucket" "$DEST" --endpoint-url "$ENDPOINT" --only-show-errors
+            COUNT=$(find "$DEST" -type f | wc -l)
+            TOTAL_FILES=$((TOTAL_FILES + COUNT))
+            echo "Verified bucket $bucket: $COUNT file(s)"
+            BUCKET_JSON="$BUCKET_JSON\"$bucket\":$COUNT,"
+          done
+
+          BUCKET_JSON="${BUCKET_JSON%,}}"
+          echo "storage_files=$TOTAL_FILES" >> "$GITHUB_OUTPUT"
+          echo "bucket_counts=$BUCKET_JSON" >> "$GITHUB_OUTPUT"
+
+      - name: Encrypt backup archive (AES-256), verify integrity & purge plaintext
+        id: encrypt
+        env:
+          ENC_PASS: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          TS: ${{ steps.db_backup.outputs.ts }}
+          TABLE_COUNT: ${{ steps.db_backup.outputs.table_count }}
+          FUNC_COUNT: ${{ steps.db_backup.outputs.func_count }}
+          POLICY_COUNT: ${{ steps.db_backup.outputs.policy_count }}
+          TRIGGER_COUNT: ${{ steps.db_backup.outputs.trigger_count }}
+          DUMP_BYTES: ${{ steps.db_backup.outputs.dump_bytes }}
+          STORAGE_FILES: ${{ steps.storage_backup.outputs.storage_files }}
+          BUCKET_COUNTS: ${{ steps.storage_backup.outputs.bucket_counts }}
+          REASON: ${{ inputs.backup_reason }}
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/bist-backup"
+          OUT="$RUNNER_TEMP/bist-backup-out"
+          mkdir -p "$OUT"
+
+          TAR_FILE="$WORK/bist-backup-$TS.tar.gz"
+          ENC_FILE="$OUT/bist-backup-$TS.tar.gz.gpg"
+
+          tar -czf "$TAR_FILE" -C "$WORK" "bist-public-$TS.dump" "storage"
+          printf '%s' "$ENC_PASS" | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 0 --output "$ENC_FILE" "$TAR_FILE"
+
+          # Verify encrypted archive decrypts & unpacks cleanly in-memory before deleting plaintext
+          printf '%s' "$ENC_PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt "$ENC_FILE" 2>/dev/null | tar -tzf - > /dev/null
+          sha256sum "$ENC_FILE" > "$ENC_FILE.sha256"
+
+          export ENC_BYTES
+          ENC_BYTES=$(stat -c%s "$ENC_FILE")
+          rm -rf "$WORK"
+
+          python3 - "$OUT/backup-manifest-$TS.json" <<'PY'
+          import json, os, sys
+          manifest = {
+              "project_ref": "rxnipmbnulnteinunxxq",
+              "timestamp_utc": os.environ["TS"],
+              "reason": os.environ["REASON"],
+              "public_tables_verified": int(os.environ["TABLE_COUNT"]),
+              "public_functions_verified": int(os.environ["FUNC_COUNT"]),
+              "policies_verified": int(os.environ["POLICY_COUNT"]),
+              "triggers_verified": int(os.environ["TRIGGER_COUNT"]),
+              "unencrypted_dump_bytes": int(os.environ["DUMP_BYTES"]),
+              "encrypted_archive_bytes": int(os.environ["ENC_BYTES"]),
+              "storage_files_backed_up": int(os.environ["STORAGE_FILES"]),
+              "storage_bucket_counts": json.loads(os.environ["BUCKET_COUNTS"]),
+          }
+          with open(sys.argv[1], "w") as f:
+              json.dump(manifest, f, indent=2)
+          PY
+
+          {
+            echo "### BIST Supabase Backup Summary"
+            echo "- **Timestamp (UTC)**: $TS"
+            echo "- **Verified Public Tables**: $TABLE_COUNT | **Functions**: $FUNC_COUNT | **Policies**: $POLICY_COUNT | **Triggers**: $TRIGGER_COUNT"
+            echo "- **Logical Dump Size**: $DUMP_BYTES bytes"
+            echo "- **Encrypted Archive Size (AES-256)**: $ENC_BYTES bytes"
+            echo "- **Storage Files Backed Up (6 buckets)**: $STORAGE_FILES ($BUCKET_COUNTS)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload encrypted backup artifact (7-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bist-encrypted-backup-${{ steps.db_backup.outputs.ts }}
+          path: ${{ runner.temp }}/bist-backup-out/
+          retention-days: 7
+          if-no-files-found: error
