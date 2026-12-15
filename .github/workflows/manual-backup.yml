@@ -112,8 +112,25 @@ jobs:
           AWS_DEFAULT_REGION: ap-southeast-2
           AWS_REGION: ap-southeast-2
           AWS_EC2_METADATA_DISABLED: "true"
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          import os
+          ak_raw = os.environ.get("AWS_ACCESS_KEY_ID", "")
+          sk_raw = os.environ.get("AWS_SECRET_ACCESS_KEY", "")
+          ak = "".join(ak_raw.split())
+          sk = "".join(sk_raw.split())
+          print(f"S3 Access Key present={bool(ak)} raw_len={len(ak_raw)} trimmed_len={len(ak)} had_whitespace={ak_raw != ak}")
+          print(f"S3 Secret Key present={bool(sk)} raw_len={len(sk_raw)} trimmed_len={len(sk)} had_whitespace={sk_raw != sk}")
+          if ak.startswith("eyJ") or sk.startswith("eyJ"):
+              print("ERROR: Detected JWT token format (eyJ...) instead of Supabase S3 Access Keys.")
+              raise SystemExit(1)
+          if ak.startswith("sbp_") or sk.startswith("sbp_"):
+              print("ERROR: Detected Supabase personal access token (sbp_...) instead of S3 Access Keys.")
+              raise SystemExit(1)
+          PY
           export AWS_ACCESS_KEY_ID="$(printf '%s' "$AWS_ACCESS_KEY_ID" | tr -d '[:space:]')"
           export AWS_SECRET_ACCESS_KEY="$(printf '%s' "$AWS_SECRET_ACCESS_KEY" | tr -d '[:space:]')"
           ENDPOINT="https://rxnipmbnulnteinunxxq.storage.supabase.co/storage/v1/s3"
