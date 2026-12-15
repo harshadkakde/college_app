@@ -26,11 +26,12 @@ jobs:
           DB_URL: ${{ secrets.SUPABASE_BACKUP_DB_URL }}
           S3_KEY: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
           S3_SECRET: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
+          S3_REGION: ${{ secrets.SUPABASE_S3_REGION }}
           ENC_PASS: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           set -euo pipefail
-          if [ -z "$DB_URL" ] || [ -z "$S3_KEY" ] || [ -z "$S3_SECRET" ] || [ -z "$ENC_PASS" ]; then
-            echo "ERROR: Missing one or more required backup secrets."
+          if [ -z "$DB_URL" ] || [ -z "$S3_KEY" ] || [ -z "$S3_SECRET" ] || [ -z "$S3_REGION" ] || [ -z "$ENC_PASS" ]; then
+            echo "ERROR: Missing one or more required backup secrets (SUPABASE_BACKUP_DB_URL, SUPABASE_S3_ACCESS_KEY_ID, SUPABASE_S3_SECRET_ACCESS_KEY, SUPABASE_S3_REGION, BACKUP_ENCRYPTION_PASSPHRASE)."
             exit 1
           fi
           if [ "${#ENC_PASS}" -lt 16 ]; then
@@ -108,21 +109,23 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: ap-southeast-2
+          AWS_DEFAULT_REGION: ${{ secrets.SUPABASE_S3_REGION }}
+          AWS_REGION: ${{ secrets.SUPABASE_S3_REGION }}
           AWS_EC2_METADATA_DISABLED: "true"
         run: |
           set -euo pipefail
-          ENDPOINT="https://rxnipmbnulnteinunxxq.supabase.co/storage/v1/s3"
+          ENDPOINT="https://rxnipmbnulnteinunxxq.storage.supabase.co/storage/v1/s3"
+          aws configure set default.s3.addressing_style path
           BUCKETS="notes syllabus notices assignments receipts profile-photos"
           TOTAL_FILES=0
           BUCKET_JSON="{"
 
           for bucket in $BUCKETS; do
             # Verify bucket accessibility before syncing
-            aws s3 ls "s3://$bucket" --endpoint-url "$ENDPOINT" > /dev/null
+            aws s3 ls "s3://$bucket" --endpoint-url "$ENDPOINT" --region "$AWS_REGION" > /dev/null
             DEST="$RUNNER_TEMP/bist-backup/storage/$bucket"
             mkdir -p "$DEST"
-            aws s3 sync "s3://$bucket" "$DEST" --endpoint-url "$ENDPOINT" --only-show-errors
+            aws s3 sync "s3://$bucket" "$DEST" --endpoint-url "$ENDPOINT" --region "$AWS_REGION" --only-show-errors
             COUNT=$(find "$DEST" -type f | wc -l)
             TOTAL_FILES=$((TOTAL_FILES + COUNT))
             echo "Verified bucket $bucket: $COUNT file(s)"
