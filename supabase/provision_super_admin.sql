@@ -25,10 +25,9 @@ begin
   insert into public.admin_profiles (
     user_id, admin_code, verified_email, full_name, is_super_admin, account_status, mfa_verified
   ) values (
-    v_uid, 'SUP-001', v_email, 'Super Administrator', true, 'active', true
+    v_uid, 'SUP-001', v_email, 'Super Administrator', true, 'active', false
   )
   on conflict (user_id) do update
     set is_super_admin = true,
-        account_status = 'active',
-        mfa_verified = true;
+        account_status = 'active';
 end $$;

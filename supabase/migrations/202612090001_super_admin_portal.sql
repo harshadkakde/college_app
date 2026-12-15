@@ -138,6 +138,11 @@ create policy "attendance_corrections_faculty_insert" on public.attendance_corre
       public.is_feature_enabled('attendance_corrections')
       and public.is_approved_faculty()
       and corrected_by = public.current_faculty_id()
+      and exists (
+        select 1 from public.attendance_sessions s
+        where s.id = attendance_corrections.session_id
+          and s.faculty_id = public.current_faculty_id()
+      )
     )
   );
 

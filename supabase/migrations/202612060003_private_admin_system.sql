@@ -114,6 +114,23 @@ as $$
   );
 $$;
 
+create or replace function public.has_verified_aal2_mfa()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    coalesce(auth.jwt()->>'aal', '') = 'aal2'
+    and exists (
+      select 1
+      from auth.mfa_factors mf
+      where mf.user_id = auth.uid()
+        and mf.status = 'verified'
+    );
+$$;
+
 create or replace function public.admin_has_permission(p_permission_key text)
 returns boolean
 language sql
@@ -382,7 +399,7 @@ begin
     trim(p_full_name),
     false,
     'active',
-    true,
+    public.has_verified_aal2_mfa(),
     (select user_id from public.admin_profiles where id = v_inv.created_by_super_admin_id)
   )
   returning id into v_admin_id;
@@ -529,7 +546,7 @@ begin
 
   update public.admin_profiles
   set last_login_at = now(),
-      mfa_verified = true
+      mfa_verified = public.has_verified_aal2_mfa()
   where id = v_admin_id;
 
   insert into public.admin_activity_logs (admin_id, actor_email, action, target_type, target_id, status)

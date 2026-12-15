@@ -13,7 +13,7 @@ export function AdminGuard({
   requireSuperAdmin?: boolean;
   children: React.ReactNode;
 }) {
-  const { loading, isAuthenticated, admin, hasPermission, signOut } = useAdminAuth();
+  const { loading, isAuthenticated, admin, mfaStatus, hasPermission, signOut } = useAdminAuth();
 
   if (loading) {
     return (
@@ -23,7 +23,7 @@ export function AdminGuard({
     );
   }
 
-  if (!isAuthenticated || !admin) {
+  if (!isAuthenticated || !admin || mfaStatus !== 'aal2') {
     return <Navigate to="/login" replace />;
   }
 

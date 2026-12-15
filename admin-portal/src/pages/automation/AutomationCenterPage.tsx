@@ -9,6 +9,7 @@ import {
 import { AutomationOverviewTab } from '@/pages/automation/AutomationOverviewTab';
 import { AutomationApprovalsTab } from '@/pages/automation/AutomationApprovalsTab';
 import { AutomationDatabaseTab } from '@/pages/automation/AutomationDatabaseTab';
+import { AutomationMonitoringTab } from '@/pages/automation/AutomationMonitoringTab';
 import { DomainWorkflowPanel } from '@/pages/automation/AutomationDomainTabs';
 import {
   AutomationDeploymentTab,
@@ -30,7 +31,8 @@ const TABS = [
   { key: 'deployment', label: '9. Deployment Manager' },
   { key: 'security', label: '10. Security Center' },
   { key: 'history', label: '11. Workflow History' },
-  { key: 'settings', label: '12. Automation Settings' },
+  { key: 'monitoring', label: '12. Monitoring & Reports' },
+  { key: 'settings', label: '13. Automation Settings' },
 ] as const;
 
 type TabKey = (typeof TABS)[number]['key'];
@@ -196,6 +198,8 @@ export function AutomationCenterPage() {
       {tab === 'history' && (
         <AutomationHistoryTab executions={executions} onRetry={handleRetry} />
       )}
+
+      {tab === 'monitoring' && <AutomationMonitoringTab />}
 
       {tab === 'settings' && (
         <AutomationSettingsTab workflows={workflows} onReload={loadAll} />

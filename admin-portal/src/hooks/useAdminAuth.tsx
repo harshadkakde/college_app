@@ -19,11 +19,22 @@ export interface AdminUser {
   permissions: string[];
 }
 
+export type MfaStatus = 'loading' | 'aal2' | 'needs_challenge' | 'needs_enrollment';
+
+export function resolveMfaStatus(
+  currentLevel: string | null | undefined,
+  verifiedTotpCount: number
+): MfaStatus {
+  if (currentLevel === 'aal2') return 'aal2';
+  return verifiedTotpCount > 0 ? 'needs_challenge' : 'needs_enrollment';
+}
+
 interface AdminAuthContextValue {
   session: Session | null;
   admin: AdminUser | null;
   loading: boolean;
   isAuthenticated: boolean;
+  mfaStatus: MfaStatus;
   hasPermission: (perm: string) => boolean;
   signOut: () => Promise<void>;
   refreshAdmin: () => Promise<void>;
@@ -72,16 +83,29 @@ async function fetchAdminProfile(userId: string): Promise<AdminUser | null> {
 export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [admin, setAdmin] = useState<AdminUser | null>(null);
+  const [mfaStatus, setMfaStatus] = useState<MfaStatus>('loading');
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
 
   const syncSession = useCallback(async (next: Session | null) => {
-    if (!next?.user) {
+    if (!next?.user || !supabase) {
       setAdmin(null);
+      setMfaStatus('needs_enrollment');
       setLoading(false);
       return;
     }
     const resolved = await fetchAdminProfile(next.user.id);
     setAdmin(resolved);
+
+    if (resolved) {
+      const [{ data: aalData }, { data: factorsData }] = await Promise.all([
+        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+        supabase.auth.mfa.listFactors(),
+      ]);
+      const verifiedTotp = (factorsData?.totp ?? []).filter((f) => f.status === 'verified').length;
+      setMfaStatus(resolveMfaStatus(aalData?.currentLevel, verifiedTotp));
+    } else {
+      setMfaStatus('needs_enrollment');
+    }
     setLoading(false);
   }, []);
 
@@ -125,11 +149,15 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
     if (supabase) await supabase.auth.signOut();
     setSession(null);
     setAdmin(null);
+    setMfaStatus('needs_enrollment');
   }, []);
 
   const refreshAdmin = useCallback(async () => {
-    if (session?.user) await syncSession(session);
-  }, [session, syncSession]);
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    setSession(data.session);
+    if (data.session?.user) await syncSession(data.session);
+  }, [syncSession]);
 
   return (
     <AdminAuthContext.Provider
@@ -138,6 +166,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
         admin,
         loading,
         isAuthenticated: Boolean(session && admin),
+        mfaStatus,
         hasPermission,
         signOut,
         refreshAdmin,

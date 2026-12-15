@@ -53,3 +53,43 @@ test('202612100002_phase3_db_academic_automation.sql enforces least-privilege ba
   assert.match(sql, /create policy "db_backup_verifications_super_admin_insert" on public\.db_backup_verifications\s+for insert with check \(public\.is_super_admin\(\) and verified_by = auth\.uid\(\)\)/i);
   assert.equal(/on public\.db_backup_verifications\s+for (all|update|delete)/i.test(sql), false, 'db_backup_verifications must not allow UPDATE or DELETE policies');
 });
+
+test('MFA verification requires aal2 and verified factor; never hardcoded true', () => {
+  const adminSql = fs.readFileSync(
+    path.join(rootDir, 'supabase/migrations/202612060003_private_admin_system.sql'),
+    'utf8'
+  );
+  const provSql = fs.readFileSync(
+    path.join(rootDir, 'supabase/provision_super_admin.sql'),
+    'utf8'
+  );
+  assert.match(adminSql, /create or replace function public\.has_verified_aal2_mfa\(\)/i);
+  assert.match(adminSql, /auth\.jwt\(\)->>'aal'.*'aal2'/i);
+  assert.match(adminSql, /from auth\.mfa_factors/i);
+  assert.match(adminSql, /mfa_verified = public\.has_verified_aal2_mfa\(\)/i);
+  assert.equal(/mfa_verified\s*=\s*true/i.test(adminSql), false, '202612060003 must not hardcode mfa_verified = true');
+  assert.equal(/mfa_verified\s*=\s*true/i.test(provSql), false, 'provision_super_admin.sql must not hardcode mfa_verified = true');
+});
+
+test('attendance_corrections_faculty_insert enforces session ownership and feature flag', () => {
+  const sql = fs.readFileSync(
+    path.join(rootDir, 'supabase/migrations/202612090001_super_admin_portal.sql'),
+    'utf8'
+  );
+  assert.match(sql, /public\.is_feature_enabled\('attendance_corrections'\)/i);
+  assert.match(sql, /from public\.attendance_sessions s\s+where s\.id = attendance_corrections\.session_id\s+and s\.faculty_id = public\.current_faculty_id\(\)/i);
+});
+
+test('manual-backup.yml is manual-only, encrypted, RLS-safe, and verifies all 6 buckets', () => {
+  const yml = fs.readFileSync(path.join(rootDir, '.github/workflows/manual-backup.yml'), 'utf8');
+  assert.match(yml, /workflow_dispatch:/);
+  assert.equal(/\bon:\s*\n\s*(push|pull_request):/m.test(yml), false);
+  assert.match(yml, /environment:\s*production/);
+  assert.match(yml, /postgresql-client-17/);
+  assert.match(yml, /pg_restore --list/);
+  assert.match(yml, /--cipher-algo AES256/);
+  assert.equal(/pg_dump\s+"\$DB_URL"/.test(yml), false, 'DB_URL must not be passed in pg_dump argv');
+  for (const bucket of ['notes', 'syllabus', 'notices', 'assignments', 'receipts', 'profile-photos']) {
+    assert.ok(yml.includes(bucket), `Missing bucket ${bucket}`);
+  }
+});
